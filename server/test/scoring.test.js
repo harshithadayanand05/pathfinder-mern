@@ -60,3 +60,17 @@ test('matches the original Python output on 303 cases', () => {
     assert.deepEqual(topMatches(actual, 3), c.top3, `${c.name} top 3`);
   }
 });
+test('an out-of-range option index is ignored', () => {
+  const points = interestPoints(questions, [999], domainIds);
+  for (const d of domainIds) assert.equal(points[d], 0);
+});
+
+test('non-array task results are treated as no attempts', () => {
+  const results = calculateScores(questions, [], { sde: 'oops' }, {}, domainIds);
+  assert.equal(results.sde.score, 15);
+});
+
+test('non-numeric ratings are ignored', () => {
+  const results = calculateScores(questions, [], {}, { sde: ['x', null, 5] }, domainIds);
+  assert.equal(results.sde.reasons.includes('You really enjoyed these tasks (5.0/5).'), true);
+});

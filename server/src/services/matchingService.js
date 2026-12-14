@@ -49,6 +49,8 @@ export function interestPoints(questions, interestAnswers, domainIds) {
     if (chosen === null || chosen === undefined) continue;
 
     const option = questions.interest_questions[i].options[chosen];
+    if (!option) continue;
+
     for (const [domain, pts] of Object.entries(option.domains)) {
       if (domain in points) points[domain] += pts;
     }
@@ -81,7 +83,7 @@ export function calculateScores(questions, interestAnswers, taskResults, enjoyme
     }
 
     // Tasks: fraction of attempted tasks solved
-    const attempts = taskResults[domain] ?? [];
+    const attempts = Array.isArray(taskResults[domain]) ? taskResults[domain] : [];
     const solved = attempts.filter(Boolean).length;
     const taskPart = attempts.length ? solved / attempts.length : 0;
     if (attempts.length && taskPart === 1) {
@@ -91,7 +93,9 @@ export function calculateScores(questions, interestAnswers, taskResults, enjoyme
     }
 
     // Enjoyment: average rating mapped from 1..5 to 0..1
-    const ratings = enjoyment[domain] ?? [];
+    const ratings = (enjoyment[domain] ?? []).filter(
+      (r) => typeof r === 'number' && Number.isFinite(r)
+    );
     const avg = ratings.length
       ? ratings.reduce((sum, r) => sum + r, 0) / ratings.length
       : DEFAULT_RATING;
