@@ -5,6 +5,9 @@ import { validateRegister, validateLogin } from '../validators/authValidators.js
 
 const SALT_ROUNDS = 12;
 
+// Used when the email doesn't exist, so a failed login takes as long as a real one
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', SALT_ROUNDS);
+
 export async function register(req, res) {
   const { errors, value } = validateRegister(req.body ?? {});
   if (Object.keys(errors).length > 0) {
@@ -31,10 +34,12 @@ export async function login(req, res) {
 
   // passwordHash is excluded by default, so it has to be requested explicitly here
   const user = await User.findOne({ email: value.email }).select('+passwordHash');
-  const passwordMatches = user ? await bcrypt.compare(value.password, user.passwordHash) : false;
 
-  // Same message for unknown email and wrong password, so attackers can't tell which one failed
-  if (!passwordMatches) {
+  // Always run bcrypt.compare, so unknown emails and wrong passwords take the same time
+  const passwordMatches = await bcrypt.compare(value.password, user ? user.passwordHash : DUMMY_HASH);
+
+  // Same message for unknown email and wrong password
+  if (!user || !passwordMatches) {
     return res.status(401).json({ error: 'Invalid email or password' });
   }
 
